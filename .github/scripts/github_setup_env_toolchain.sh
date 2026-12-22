@@ -10,7 +10,11 @@ fi
 # Homebrew no longer provides bottles; provide lightweight shims for the handful
 # of GNU utilities used by the CI scripts.
 if ! command -v greadlink >/dev/null 2>&1; then
-  sudo ln -sf /usr/bin/readlink /usr/local/bin/greadlink
+  sudo tee /usr/local/bin/greadlink >/dev/null <<'SHIM'
+#!/bin/sh
+exec /usr/bin/readlink "$@"
+SHIM
+  sudo chmod +x /usr/local/bin/greadlink
 fi
 if ! command -v gsync >/dev/null 2>&1; then
   sudo tee /usr/local/bin/gsync >/dev/null <<'SHIM'
