@@ -77,6 +77,8 @@ write_gn_args() {
 
   mkdir -p "$_out_dir"
   cat "$_main_repo/flags.gn" "$_root_dir/flags.macos.gn" > "$args"
+  sed 's/^symbol_level=1$/symbol_level=0/' "$args" > "$args.tmp"
+  mv "$args.tmp" "$args"
   printf 'target_cpu = "%s"\n' "$target_cpu" >> "$args"
 
   if [ "$mode" = ci ]; then
@@ -109,7 +111,7 @@ write_gn_args() {
 
   if [ -n "${HELIUM_PGO_INSTRUMENT:-}" ]; then
     cat "$_main_repo/devutils/pgo/instrument.gn" >> "$args"
-  elif [ "$mode" != dev ] && fetch_pgo_profile "$arch"; then
+  elif [ "$mode" != dev ] && grep -q '^is_official_build=true$' "$args" && fetch_pgo_profile "$arch"; then
     echo 'pgo_data_path = "//chrome/build/pgo_profiles/helium.profdata"' >> "$args"
   fi
 }
@@ -143,7 +145,7 @@ helium_build() {
   cd "$_src_dir"
   local SISO_PATH="${SISO_PATH:-$_siso_path}"
   export SISO_PATH
-  local -a command=(python3 "$_depot_tools_dir/autoninja.py" -C "$_out_dir" chrome chromedriver)
+  local -a command=(python3 "$_depot_tools_dir/autoninja.py" -C "$_out_dir" chrome)
   if [ "${_helium_exec_build:-}" = true ]; then
     exec "${command[@]}" "$@"
   fi

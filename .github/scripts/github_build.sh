@@ -5,6 +5,14 @@
 _target_cpu="${1:-x86_64}"
 
 _root_dir="$(dirname "$(greadlink -f "$0")")"
+
+if [ "$_target_cpu" = "x86_64" ]; then
+  echo "Skipping x86_64 build on arm64 test branch."
+  date +%s | tee "$_root_dir/build_finished_$_target_cpu.log"
+  echo "status=finished" >> "$GITHUB_OUTPUT"
+  exit 0
+fi
+
 source "$_root_dir/devutils/shared.sh"
 epoch_job_start=$(cat "$_root_dir/epoch_job_start.txt")
 # Leave one hour of the six-hour job limit for setup and artifact upload.

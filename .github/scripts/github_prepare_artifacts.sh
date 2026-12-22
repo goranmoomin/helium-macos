@@ -9,6 +9,22 @@ _src_dir="$_root_dir/build/src"
 
 # If build finished successfully
 if [ -f "$_root_dir/build_finished_$_target_cpu.log" ]; then
+  if [ "$_target_cpu" = "x86_64" ] && [ ! -d "$_src_dir/out/Default/Helium.app" ]; then
+    _file_name="skipped_x86_64.txt"
+    mkdir -p release_asset upload_part_build upload_logs
+    echo "x86_64 build skipped on arm64 test branch" > "release_asset/$_file_name"
+    echo "skipped" > "${_file_name}.hashes.md"
+    echo "file_name=$_file_name" >> "$GITHUB_OUTPUT"
+    {
+      echo 'deltas<<EOF'
+      echo EOF
+    } >> "$GITHUB_OUTPUT"
+    cp -va ./*.log upload_part_build/ || true
+    mv -vn ./*.log upload_logs/ || true
+    echo "ready for upload action"
+    exit 0
+  fi
+
   # For packaging
   _helium_version=$(python3 "$_main_repo/utils/helium_version.py" --tree "$_main_repo" --platform-tree "$_root_dir" --print)
 
@@ -92,13 +108,16 @@ fi
 
 gsync --file-system "$_src_dir"
 
-# Needs to be compressed to stay below GitHub's upload limit 2 GB (?!) 2020-11-24; used to be  5-8GB (?)
+# Split into 900 MB chunks to avoid actions/download-artifact@v4 unzip-stream
+# silent truncation on large single files inside a ZIP archive.
 tar -C build -c -f - src | zstd -vv -11 -T0 -o build_src.tar.zst
+split -b 900m build_src.tar.zst build_src.tar.zst.part.
+rm -f build_src.tar.zst
 
-sha256sum ./build_src.tar.zst | tee ./sums.txt
+sha256sum ./build_src.tar.zst.part.* | tee ./sums.txt
 
 mkdir -p upload_part_build
-mv build_src.tar.zst sums.txt upload_part_build/
+mv build_src.tar.zst.part.* sums.txt upload_part_build/
 cp -va ./*.log upload_part_build/
 
 ls -kahl upload_part_build/
