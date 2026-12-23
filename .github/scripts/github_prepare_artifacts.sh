@@ -110,7 +110,8 @@ gsync --file-system "$_src_dir"
 
 # Split into 900 MB chunks to avoid actions/download-artifact@v4 unzip-stream
 # silent truncation on large single files inside a ZIP archive.
-tar -C build -c -f - src | zstd -vv -11 -T0 -o build_src.tar.zst
+# Use --format pax to preserve nanosecond mtimes so incremental ninja resumes.
+tar --format pax -C build -c -f - src | zstd -vv -11 -T0 -o build_src.tar.zst
 split -b 900m build_src.tar.zst build_src.tar.zst.part.
 rm -f build_src.tar.zst
 

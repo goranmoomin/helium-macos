@@ -77,7 +77,7 @@ write_gn_args() {
 
   mkdir -p "$_out_dir"
   cat "$_main_repo/flags.gn" "$_root_dir/flags.macos.gn" > "$args"
-  sed 's/^symbol_level=1$/symbol_level=0/' "$args" > "$args.tmp"
+  sed -e 's/^symbol_level=1$/symbol_level=0/' -e 's/^use_siso=true$/use_siso=false/' "$args" > "$args.tmp"
   mv "$args.tmp" "$args"
   printf 'target_cpu = "%s"\n' "$target_cpu" >> "$args"
 
